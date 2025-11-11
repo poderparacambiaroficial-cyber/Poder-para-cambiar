@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Poder Para Cambiar — App</title>
+<style>
+:root{
+  --bg:#0d0d0d;
+  --card:#1a1a1a;
+  --accent:#ff6ec7;
+  --text:#ffffff;
+  --muted:#2b2b2b;
+}
+html,body{
+  height:100%;
+  margin:0;
+  padding:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Arial, sans-serif;
+  overflow:hidden; 
+  touch-action: none;
+}
+.app-container{
+  width:100%;
+  height:100%;
+  position:relative;
+  user-select:none;
+}
+.app{
+  max-width:900px;
+  margin:0 auto;
+  padding:12px;
+  position:absolute;
+  top:0; left:0;
+  box-sizing:border-box;
+}
+header{display:flex;align-items:center;gap:12px;padding:8px 4px;}
+h1{font-size:20px;margin:0;color:var(--accent);flex:1;text-align:left;}
+.tabs{display:flex;gap:8px;justify-content:center;margin:8px 0 16px;}
+.tabs button{background:var(--card);border-radius:10px;padding:8px 12px;border:none;color:var(--text);cursor:pointer;min-width:90px;}
+.tabs button.active{box-shadow:0 0 12px rgba(255,110,199,0.12);border:1px solid rgba(255,110,199,0.12);}
+.card{background:var(--card);padding:14px;border-radius:12px;margin-bottom:12px;overflow:visible;position:relative;}
+.card h2{margin:0 0 8px;color:var(--accent);font-size:16px;}
+.video-container{position:relative;padding-bottom:56.25%;height:0;border-radius:12px;overflow:hidden;background:#000;}
+.video-container iframe{position:absolute;left:0;top:0;width:100%;height:100%;border:0;}
+input[type="file"],input[type="text"],textarea,select, input[type="range"]{width:100%;padding:10px;border-radius:8px;border:none;margin:6px 0;background:#0f0f0f;color:var(--text);}
+input[type="color"]{height:40px;width:56px;padding:0;border-radius:6px;border:3px solid #333;background:#000;vertical-align:middle;}
+button.primary{background:var(--accent);color:#111;border:none;padding:10px 12px;border-radius:10px;cursor:pointer;}
+#recuerdos{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;}
+.thumb{background:#0b0b0b;border-radius:10px;overflow:hidden;position:relative;padding:6px;display:flex;align-items:center;justify-content:center;min-height:90px;cursor:pointer;}
+.thumb img,.thumb video{width:100%;height:100%;object-fit:cover;border-radius:8px;display:block;}
+.thumb .overlay{position:absolute;inset:6px;border-radius:8px;box-shadow:inset 0 0 0 2px rgba(255,255,255,0.02);}
+.thumb.deleting{outline:3px dashed rgba(255,110,199,0.6);transform:scale(0.98);}
+#visorOverlay{position:fixed;inset:0;background:rgba(0,0,0,0.85);display:none;align-items:center;justify-content:center;z-index:9999;padding:18px;}
+#visor{max-width:100%;max-height:100%;border-radius:12px;overflow:hidden;background:#000;box-shadow:0 12px 40px rgba(0,0,0,0.6);position:relative;}
+#visor img,#visor video{display:block;max-width:100%;max-height:80vh;width:auto;height:auto;object-fit:contain;}
+#visorClose{position:absolute;top:8px;right:8px;background:rgba(0,0,0,0.45);color:var(--text);border:none;padding:8px;border-radius:8px;cursor:pointer;}
+.flex-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+.range-container{margin:6px 0;}
+.range-container label{display:block;margin-bottom:2px;font-size:12px;color:#aaa;}
+</style>
+</head>
+<body>
+<div class="app-container" id="appContainer">
+<div class="app" id="app">
+  <header>
+    <h1>Poder Para Cambiar</h1>
+  </header>
+
+  <div class="tabs">
+    <button class="tabBtn active" data-tab="principal">🏠 Principal</button>
+    <button class="tabBtn" data-tab="avisos">📢 Avisos</button>
+    <button class="tabBtn" data-tab="ajustes">⚙️ Ajustes</button>
+  </div>
+
+  <!-- PRINCIPAL -->
+  <section id="principal" class="card">
+    <h2>🎬 Video destacado</h2>
+    <div class="video-container" id="videoDestacado"></div>
+
+    <div class="card" style="padding:10px;">
+      <input type="file" id="archivoRecuerdo" accept="image/*,video/*"><br>
+      <button class="primary" onclick="guardarRecuerdo()">Guardar recuerdo</button>
+    </div>
+    <div id="recuerdos"></div>
+  </section>
+
+  <!-- AVISOS -->
+  <section id="avisos" class="card" style="display:none;">
+    <h2>📢 Publicar un aviso</h2>
+    <input id="tituloAnuncio" type="text" placeholder="Título del aviso">
+    <textarea id="contenidoAnuncio" rows="3" placeholder="Contenido del aviso"></textarea>
+    <button class="primary" onclick="publicarAnuncio()">Publicar aviso</button>
+    <div id="anuncios"></div>
+  </section>
+
+  <!-- AJUSTES -->
+  <section id="ajustes" class="card" style="display:none;">
+    <h2>🎨 Ajustes de apariencia</h2>
+    <label>Tipo de letra:</label>
+    <select id="fuenteSelect">
+      <option value="Arial, sans-serif">Arial</option>
+      <option value="'Times New Roman', serif">Times New Roman</option>
+      <option value="'Courier New', monospace">Courier New</option>
+      <option value="Verdana, sans-serif">Verdana</option>
+    </select>
+
+    <div class="flex-row" style="margin-top:10px;">
+      <label>Color de texto:</label>
+      <input id="colorTexto" type="color" value="#ffffff">
+      <label style="margin-left:12px">Color de fondo:</label>
+      <input id="colorFondo" type="color" value="#0d0d0d">
+    </div>
+
+    <div style="margin-top:10px;">
+      <label>Activar neón:</label>
+      <input id="activarNeon" type="checkbox">
+      <input id="colorNeon" type="color" value="#ff6ec7">
+    </div>
+
+    <h2>🖼️ Logo</h2>
+    <input id="logoArchivo" type="file" accept="image/*"><br>
+    <button class="primary" onclick="cambiarLogo()">Aplicar logo</button>
+    <div id="logoContainer" style="margin-top:12px;"></div>
+
+    <h2>🔧 Ajustar tamaño y posición</h2>
+    <div class="range-container">
+      <label for="cardScale">Escalar cards (%)</label>
+      <input type="range" id="cardScale" min="50" max="150" value="100">
+    </div>
+    <div class="range-container">
+      <label for="cardTop">Mover cards vertical (px)</label>
+      <input type="range" id="cardTop" min="0" max="200" value="0">
+    </div>
+    <div class="range-container">
+      <label for="videoScale">Escalar video (%)</label>
+      <input type="range" id="videoScale" min="50" max="150" value="100">
+    </div>
+    <div class="range-container">
+      <label for="videoTop">Mover video vertical (px)</label>
+      <input type="range" id="videoTop" min="0" max="200" value="0">
+    </div>
+  </section>
+</div>
+</div>
+
+<div id="visorOverlay">
+  <div id="visor">
+    <button id="visorClose">✕</button>
+    <div id="visorContent"></div>
+  </div>
+</div>
+
+<audio id="sonidoAlerta" src="campanita.mp3" preload="auto"></audio>
+
+<script>
+/* ====================
+   Pestañas
+==================== */
+const tabs=document.querySelectorAll('.tabBtn');
+tabs.forEach(btn=>btn.addEventListener('click', ()=>{
+  tabs.forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  mostrarTab(btn.dataset.tab);
+}));
+function mostrarTab(id){
+  document.querySelectorAll('section').forEach(s=>s.style.display='none');
+  document.getElementById(id).style.display='block';
+}
+
+/* Sonido */
+function alerta(){ const s=document.getElementById('sonidoAlerta'); s.currentTime=0; s.play().catch(()=>{}); }
+
+/* Video destacado */
+const videoDestacadoId="AlyKhLcawho";
+document.getElementById('videoDestacado').innerHTML=`<iframe src="https://www.youtube.com/embed/${videoDestacadoId}" allowfullscreen></iframe>`;
+
+/* ====================
+   IndexedDB recuerdos
+==================== */
+let dbRecuerdos;
+const openReq = indexedDB.open("RecuerdosDB_V2",1);
+openReq.onupgradeneeded = e => {
+  dbRecuerdos = e.target.result;
+  if(!dbRecuerdos.objectStoreNames.contains("recuerdos")){
+    const store = dbRecuerdos.createObjectStore("recuerdos",{keyPath:"id",autoIncrement:true});
+    store.createIndex("fecha","fecha",{unique:false});
+  }
+};
+openReq.onsuccess = e => { dbRecuerdos = e.target.result; cargarRecuerdos(); };
+
+/* Guardar recuerdo */
+function guardarRecuerdo(){
+  const fileInput = document.getElementById("archivoRecuerdo");
+  const file = fileInput.files[0];
+  if(!file){ alert("Selecciona un archivo"); return; }
+
+  const reader = new FileReader();
+  reader.onload = e => {
+    const dataURL = e.target.result;
+    const tx = dbRecuerdos.transaction("recuerdos","readwrite");
+    const store = tx.objectStore("recuerdos");
+    store.add({
+      tipo: file.type.startsWith("video") ? "video" : "imagen",
+      data: dataURL,
+      fecha: Date.now()
+    });
+    tx.oncomplete = () => {
+      fileInput.value = "";
+      cargarRecuerdos();
+      alerta();
+    };
+  };
+  reader.readAsDataURL(file);
+}
+
+/* Cargar recuerdos */
+function cargarRecuerdos(){
+  const contenedor = document.getElementById("recuerdos");
+  contenedor.innerHTML = "";
+  if(!dbRecuerdos) return;
+
+  const tx = dbRecuerdos.transaction("recuerdos","readonly");
+  const store = tx.objectStore("recuerdos");
+  store.getAll().onsuccess = e => {
+    const items = e.target.result.sort((a,b)=>b.fecha - a.fecha);
+    items.forEach(item=>{
+      const thumb = document.createElement("div");
+      thumb.className="thumb";
+      if(item.tipo==="imagen"){
+        const img = document.createElement("img");
+        img.src = item.data;
+        thumb.appendChild(img);
+      } else {
+        const video = document.createElement("video");
+        video.src = item.data;
+        video.controls = true;
+        thumb.appendChild(video);
+      }
+
+      /* BORRAR AL MANTENER PRESIONADO */
+      let pressTimer;
+      thumb.addEventListener('pointerdown', e=>{
+        pressTimer = setTimeout(()=>{
+          if(confirm("¿Deseas borrar este recuerdo?")){
+            const txDel = dbRecuerdos.transaction("recuerdos","readwrite");
+            txDel.objectStore("recuerdos").delete(item.id);
+            txDel.oncomplete = ()=>{ cargarRecuerdos(); alerta(); };
+          }
+        }, 800);
+      });
+      thumb.addEventListener('pointerup', e=>{ clearTimeout(pressTimer); });
+      thumb.addEventListener('pointerleave', e=>{ clearTimeout(pressTimer); });
+
+      thumb.onclick = () => abrirVisor(item.data, item.tipo);
+      contenedor.appendChild(thumb);
+    });
+  };
+}
+
+/* ====================
+   Visor
+==================== */
+function abrirVisor(src,tipo){
+  const overlay=document.getElementById("visorOverlay");
+  const content=document.getElementById("visorContent");
+  content.innerHTML="";
+  if(tipo==="imagen"){
+    const img=document.createElement("img"); img.src=src; content.appendChild(img);
+  } else {
+    const video=document.createElement("video"); video.src=src; video.controls=true; video.autoplay=true; content.appendChild(video);
+  }
+  overlay.style.display="flex";
+}
+document.getElementById("visorClose").onclick = ()=>{ document.getElementById("visorOverlay").style.display="none"; };
+
+/* ====================
+   Ajustes UI
+==================== */
+document.getElementById("fuenteSelect").addEventListener('change',e=>document.body.style.fontFamily=e.target.value);
+document.getElementById("colorTexto").addEventListener('input',e=>document.body.style.color=e.target.value);
+document.getElementById("colorFondo").addEventListener('input',e=>document.body.style.backgroundColor=e.target.value);
+document.getElementById("activarNeon").addEventListener('change',e=>{
+  const on=e.target.checked;
+  document.querySelectorAll('.card,.thumb').forEach(x=>x.style.boxShadow = on ? `0 0 12px ${document.getElementById('colorNeon').value}` : '');
+});
+document.getElementById("colorNeon").addEventListener('input',e=>{
+  if(document.getElementById("activarNeon").checked)
+    document.querySelectorAll('.card,.thumb').forEach(x=>x.style.boxShadow=`0 0 12px ${e.target.value}`);
+});
+document.getElementById("logoArchivo").addEventListener('change',e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload = ev=>{ document.getElementById('logoContainer').innerHTML=`<img src="${ev.target.result}" style="max-width:120px;border-radius:8px;">`; alerta(); }
+  r.readAsDataURL(f);
+});
+
+/* ====================
+   Escalar y mover
+==================== */
+const appEl=document.getElementById("app");
+document.getElementById("cardScale").addEventListener('input',e=>appEl.style.transform=`scale(${e.target.value/100})`);
+document.getElementById("cardTop").addEventListener('input',e=>appEl.style.top=e.target.value+"px");
+document.getElementById("videoScale").addEventListener('input',e=>{
+  const videoC=document.getElementById("videoDestacado");
+  videoC.style.transform=`scale(${e.target.value/100})`;
+});
+document.getElementById("videoTop").addEventListener('input',e=>{
+  const videoC=document.getElementById("videoDestacado");
+  videoC.style.marginTop=e.target.value+"px";
+});
+
+/* ====================
+   Movimiento vertical libre
+==================== */
+let isDragging=false, startY=0;
+document.getElementById("appContainer").addEventListener('pointerdown',e=>{
+  isDragging=true;
+  startY=e.clientY;
+  e.target.setPointerCapture(e.pointerId);
+});
+document.getElementById("appContainer").addEventListener('pointermove',e=>{
+  if(!isDragging) return;
+  const dy = e.clientY - startY;
+  const top = parseInt(appEl.style.top||0);
+  appEl.style.top = (top + dy) + "px";
+  startY = e.clientY;
+});
+document.getElementById("appContainer").addEventListener('pointerup',e=>{ isDragging=false; e.target.releasePointerCapture(e.pointerId); });
+document.getElementById("appContainer").addEventListener('pointercancel',e=>{ isDragging=false; e.target.releasePointerCapture(e.pointerId); });
+</script>
+</body>
+</html>
